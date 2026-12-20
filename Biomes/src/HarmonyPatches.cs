@@ -39,17 +39,31 @@ internal static class HarmonyPatches
     private static bool TryPlaceBlockForWorldGenPrefix(
         ref BlockFruitTreeBranch __instance,
         out FruitTreeWorldGenConds[] __state,
+        ref bool __result,
         IBlockAccessor blockAccessor,
         BlockPos pos
     )
     {
         var code = __instance.Code!;
+        // the fruit tree class does weird stuff with internal variants so there isn't a clean spot to just hook
+        // and short out true or false early.
+        // instead we're going to hook into the variants used for world gen and replace it for the length of the
+        // function, then restore it in the postfix
         __state = __instance.WorldGenConds;
 
         var biomeData = _mod.Cache.ChunkData.GetBiomeData(pos);
         if (biomeData.IsNullData()) return true;
 
         var cached = _mod.Cache.Vegetation.GetFruitTrees(biomeData, code, ref __state);
+        // the rand interface uses a non-inclusive max, and this length gets fed into that. Causes weird errors
+        // if you don't check for that since the rand algorithms freak out getting 0 in divisor positions.
+        // Since 0 length means no valid spawns just set the result to false and return false to not run the original
+        // function at all.
+        if (cached.Length == 0)
+        {
+            __result = false;
+            return false;
+        }
 
         __instance.WorldGenConds = cached;
         return true;
