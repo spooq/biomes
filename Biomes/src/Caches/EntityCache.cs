@@ -9,9 +9,8 @@ namespace Biomes.Caches;
 
 internal class EntityCache(BiomesModSystem mod, ICoreAPI vsapi)
 {
-    private readonly Dictionary<AssetLocation, BiomeData> _entityCache = new(new Fnv1aAssetLocationComparer());
-
     internal readonly HashSet<AssetLocation> Whitelist = new(new Fnv1aAssetLocationComparer());
+    private readonly Dictionary<AssetLocation, BiomeData> _entityCache = new(new Fnv1aAssetLocationComparer());
 
     // Explicitly not initialized unless we have a nohit found
     private HashSet<AssetLocation>? _alreadyRecordedNoHit = new(new Fnv1aAssetLocationComparer());
@@ -43,6 +42,8 @@ internal class EntityCache(BiomesModSystem mod, ICoreAPI vsapi)
     // *always* spawning entities.
     internal void BuildCaches(BiomesConfig config)
     {
+        mod.Mod.Logger.Event("Building entity caches");
+        mod.Mod.Logger.Event("Sorry, it's less laggy when the game is running to do this up front!");
         var fullWhitelist = config.Whitelist.ToList();
         fullWhitelist.AddRange(config.User.EntitySpawnWhiteList);
         GenWhitelist(fullWhitelist);
@@ -53,8 +54,19 @@ internal class EntityCache(BiomesModSystem mod, ICoreAPI vsapi)
             // only ever null if we have no attributes
             var validRealms = entity.Attributes?[ModPropName.Entity.Realm];
             if (validRealms is { Exists: true })
-                foreach (var realm in validRealms.AsArray<string>())
+                // nullability: if it exists, it can be represented as an array, and every entry isn't null
+                foreach (var realm in validRealms.AsArray<string>()!)
                 {
+                    // nullability: nulls shouldn't even exist in this array
+                    if (realm is null)
+                    {
+                        mod.Mod.Logger.Error(
+                            "Why was there a null in entity attrs? Nonsense is happening! Report this to biomes!"
+                        );
+                        continue;
+                    }
+
+                    ;
                     if (!config.ValidRealmIndexes.TryGetValue(realm, out var index))
                     {
                         mod.Mod.Logger.Error(

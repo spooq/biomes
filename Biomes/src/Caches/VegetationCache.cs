@@ -7,6 +7,10 @@ using Vintagestory.API.Util;
 using Vintagestory.GameContent;
 using Vintagestory.ServerMods.NoObf;
 
+// This class does funky stuff with references that nullability checker really doesn't like
+// I probably should clean this up sometime, but I'm built different
+#nullable disable
+
 namespace Biomes.Caches;
 
 internal class VegetationCache(BiomesModSystem mod)

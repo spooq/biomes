@@ -55,6 +55,8 @@ internal class RealmGenConfigConverter : JsonConverter<RealmGenConfig>
 {
     public override void WriteJson(JsonWriter writer, RealmGenConfig? value, JsonSerializer serializer)
     {
+        // what is you doing
+        if (value == null) return;
         var resolver = new NoAttributeConvertersContractResolver();
         var clearedSerializer = new JsonSerializer { ContractResolver = resolver };
         // Also clear any global converters just in case:
